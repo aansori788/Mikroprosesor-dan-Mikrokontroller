@@ -84,7 +84,7 @@ void loop() {
     lcd.print(temperature, 1); // angka 1 = 1 desimal
     lcd.print("C ");
     lcd.print("H:");
-    lcd.print(humidity, 1);
+    lcd.print(humidity, 1); // untuk string, tidak perlu desimal
     lcd.print("%");
 
     // ── Baris kedua LCD: Jarak ──────────────────
