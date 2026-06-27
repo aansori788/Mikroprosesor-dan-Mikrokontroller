@@ -1,20 +1,46 @@
+#define BLYNK_TEMPLATE_ID "TMPL6cS6YzpSr" // ID template Blynk yang digunakan
+#define BLYNK_TEMPLATE_NAME "Coba 27 Juni 2026" // Nama template Blynk yang digunakan
+#define BLYNK_AUTH_TOKEN "w-koh6NffNWGQJa0Fh-ZVJuDr1sKHdEv" // Token autentikasi Blynk untuk menghubungkan perangkat dengan aplikasi Blynk
+
 #include <Arduino.h>                  //Fungsi dasar arduino
 #include <Wire.h>                     //Fungsi untuk komunikasi I2C   
 #include <LiquidCrystal_I2C.h>        //Fungsi untuk LCD I2C
 #include <DHT.h>                      //Fungsi untuk sensor DHT11
+//#include <WiFi.h>                     //Fungsi untuk koneksi WiFi    
+#include <BlynkSimpleEsp32.h>         //Fungsi untuk koneksi Blynk dan wifi
 
 const int DHTPIN = 4;                   //Pin sensor DHT11 menggunakan GPIO4 dan const int untuk memastikan nilai tidak berubah
 const int DHTTYPE = DHT11;              //Tipe sensor DHT11 menggunakan konstanta DHT11 yang sudah didefinisikan di library DHT.h
 const int TRIGPIN = 5;                  //Pin trig untuk sensor ultrasonik menggunakan GPIO5 dan const int untuk memastikan nilai tidak berubah
 const int ECHOPIN = 18;                 //Pin echo untuk sensor ultrasonik menggunakan GPIO18 dan const int untuk memastikan nilai tidak berubah
+const char* ssid = "Nusapala Berkah Autonomous";              //Nama WiFi yang akan digunakan untuk koneksi
+const char* password = "nppnba123";      //Password WiFi yang akan digunakan untuk koneksi
 LiquidCrystal_I2C lcd(0x27, 16, 2);     //Inisialisasi LCD I2C dengan alamat 0x27 dan ukuran 16x2 
 DHT dht(DHTPIN, DHTTYPE);               //Inisialisasi sensor DHT11 dengan pin dan tipe yang sudah ditentukan 
+
 
 
 void setup() {
     // Inisialisasi Serial Monitor dengan baud rate 115200
     // Digunakan untuk debug — lihat output di Serial Monitor VS Code
     Serial.begin(115200);
+
+    Serial.println("Konek wifi dulu yeee....");
+    // WiFi.begin(ssid, password); // Menghubungkan ke WiFi dengan SSID dan password yang sudah ditentukan
+
+    // // Tunggu hingga koneksi WiFi berhasil
+    // while (WiFi.status() != WL_CONNECTED) {
+    //     delay(500);
+    //     Serial.print(".");
+    // }  
+    Blynk.begin(BLYNK_AUTH_TOKEN, ssid, password); // Menghubungkan ke Blynk dengan token autentikasi dan kredensial WiFi   
+
+    // Setelah koneksi berhasil, cetak alamat IP yang diberikan oleh router
+    Serial.println("");
+    Serial.println("Yeeee Konekkkk");
+    Serial.print("IP Address: ");
+    Serial.println(WiFi.localIP()); // Menampilkan alamat IP lokal ESP32 di Serial Monitor  
+
 
     // Inisialisasi I2C dengan pin default ESP32
     // SDA = GPIO21, SCL = GPIO22 (sudah default, tidak perlu ubah)
@@ -33,6 +59,7 @@ void setup() {
 }
 
 void loop() {
+    Blynk.run(); // Menjalankan Blynk untuk menjaga koneksi tetap aktif
     // ── Baca DHT11 ──────────────────────────────
     // Membaca nilai kelembaban dari sensor DHT11
     // float humidity    = dht.readHumidity();
@@ -66,7 +93,7 @@ void loop() {
 
     // Ukur durasi pulsa ECHO dalam mikrodetik
     // pulseIn() menunggu pin ECHO jadi HIGH lalu ukur durasinya
-    long duration = pulseIn(ECHOPIN, HIGH);
+    long duration = pulseIn(ECHOPIN, HIGH, 30000); // timeout 30ms untuk menghindari hang jika tidak ada objek
 
     // Hitung jarak dalam cm
     // Rumus: jarak = (durasi × kecepatan suara) / 2
@@ -84,7 +111,7 @@ void loop() {
     lcd.print(temperature, 1); // angka 1 = 1 desimal
     lcd.print("C ");
     lcd.print("H:");
-    lcd.print(humidity, 1); // untuk string, tidak perlu desimal
+    lcd.print(humidity, 1); // tampilkan dengan angka 1 desimal
     lcd.print("%");
 
     // ── Baris kedua LCD: Jarak ──────────────────
@@ -121,6 +148,10 @@ void loop() {
     Serial.print("% | Jarak: ");
     Serial.print(distance);
     Serial.println(" cm");
+
+    Blynk.virtualWrite(V0, temperature);    // Mengirim nilai suhu ke Virtual Pin V0 di Blynk
+    Blynk.virtualWrite(V1, humidity);       // Mengirim nilai kelembaban ke Virtual Pin V1 di Blynk
+    Blynk.virtualWrite(V2, distance);       // Mengirim nilai jarak ke Virtual Pin V2 di Blynk
 
     // Tunggu 1 detik sebelum pembacaan berikutnya
     // DHT11 butuh minimal 1 detik antar pembacaan
